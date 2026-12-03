@@ -1,173 +1,274 @@
-# SarahEval — AI Tutor Behaviour Evaluation Framework
+# SarahEval 2.0
 
-SarahEval is a research-oriented prototype for evaluating whether an AI English
-tutor supports learning, rather than only sustaining conversation. It combines
-labelled exploratory and synthetic benchmarks, versioned human annotations,
-repeat-run capture, an optional LLM-as-a-judge, agreement analysis, and a local
-Streamlit research dashboard.
+### Evaluate the teaching, not just the conversation.
 
-## Evidence and interpretation
+SarahEval is a research-oriented prototype for examining whether an AI language
+tutor responds to learner needs in ways that support learning—not merely
+whether it sounds fluent. It turns observed interactions and authored test
+scenarios into evidence-linked cases that can be reviewed by human evaluators,
+optionally assessed by an LLM judge, and analysed for agreement.
 
-- [`data/benchmark.json`](data/benchmark.json) preserves nine exploratory,
-  user-reported observations about Stimuler's Sarah tutor. They have not been
-  independently verified and are not representative of the product or its users.
-- [`data/synthetic_benchmark.json`](data/synthetic_benchmark.json) contains 23
-  authored test scenarios and manually assigned rubric labels. These are not
-  Sarah responses or observations from a deployed model.
-- The dashboard labels both sources. Scores summarize only the selected examples;
-  they are not population estimates or evidence of product-wide performance.
-- The original case-level scores and evidence are retained as benchmark labels.
-  They are not converted into evaluator-attributed annotations because the source
-  data does not supply evaluator IDs, timestamps, or annotation versions.
-- Captured response runs are user-supplied transcripts. SarahEval does not access
-  Stimuler's internal systems or call the tutor under study.
-- A score of **0** means not demonstrated, **1** means partially demonstrated,
-  and **2** means successfully demonstrated for the specific case. An uncorrected
-  grammatical mistake is not automatically a failure: the case's context,
-  correction policy, and stated criteria matter.
-- Missing annotations are reported as unavailable. The dashboard does not invent
-  denominators or derive reference-based rates from rubric scores.
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit 1.68+](https://img.shields.io/badge/Streamlit-1.68%2B-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![Pydantic 2](https://img.shields.io/badge/Pydantic-v2-E92063?logo=pydantic&logoColor=white)](https://docs.pydantic.dev/)
 
-## Evaluation dimensions
+**Repository:** [amaymishra1104/Sarah_eval](https://github.com/amaymishra1104/Sarah_eval)
 
-1. Grammar error detection
-2. Proactive error intervention
-3. Self-correction recognition
-4. Repeated error intervention
-5. Pedagogical explanation quality
-6. Conversational context retention
-7. Adaptive teaching
-8. Feedback alignment
-9. Speech-recognition reliability
+[Why SarahEval?](#why-saraheval) · [Methodology](#evaluation-methodology) ·
+[Dimensions](#evaluation-dimensions) · [Architecture](#architecture) ·
+[Dashboard](#dashboard-walkthrough) · [Getting started](#getting-started) ·
+[Limitations](#research-limitations) · [Roadmap](#roadmap)
 
-## Metrics and required annotations
+> **Scope:** SarahEval is an evaluation framework, not an AI tutor. It does not
+> connect to Stimuler systems or generate Sarah responses. Exploratory
+> observations are limited, and synthetic cases are not real tutor interactions.
 
-| Metric | Required reference data |
+## Why SarahEval?
+
+An AI tutor can keep a conversation smooth while missing a useful teaching
+moment. It can also interrupt a learner with a correction that would have been
+better delivered later. Fluency, friendliness, and learning support are related
+qualities, but none alone proves the others.
+
+SarahEval grew out of exploratory interactions with Stimuler's Sarah. For
+example, a learner's past-tense error may go uncorrected in one turn, while a
+later direct question receives a correction. That observation raises an
+evaluation question—not a product-wide conclusion: was correction intentionally
+deferred to preserve speaking flow, or was a learning opportunity missed?
+
+The project makes such questions more concrete by linking a case to its source,
+learner input, tutor response, context, evaluation criteria, evidence, and
+limitations. It keeps user-reported observations separate from authored
+synthetic scenarios, and distinguishes those baseline case labels from
+versioned annotations entered by evaluators.
+
+## Key features
+
+- **Seven-section Streamlit dashboard** for overview, benchmark analysis,
+  human–judge comparison, case review, research insights, annotation, and dataset
+  management.
+- **Nine behavioural dimensions** defined in the source models. Separately,
+  seven reference-dependent metrics are calculated when their required labels
+  exist; see [Evaluation Dimensions](#evaluation-dimensions).
+- **Transparent 0–2 rubric:** not demonstrated, partially demonstrated, and
+  demonstrated. Case context and stated criteria matter; a missed immediate
+  correction is not automatically a failure.
+- **Human annotation workspace** for evaluator ID/pseudonym, case and optional
+  response run, dimension, score, assessment status, failure category, evidence,
+  and comments.
+- **Append-only, versioned SQLite storage** for human annotations, manually
+  captured tutor runs, and LLM judge results.
+- **Optional LLM-as-a-judge** using an OpenAI-compatible Chat Completions
+  endpoint, called only after an explicit user action.
+- **Evidence quote validation:** judge evidence must be an exact excerpt from
+  supplied case text; missing context is surfaced rather than invented.
+- **Human–judge comparison** with exact agreement, mean absolute error, weighted
+  Cohen's kappa, confusion matrices, dimension-level results, and disagreement
+  cases.
+- **Human inter-rater reliability** and same-rater score consistency across
+  captured runs with matching recorded conditions.
+- **Benchmark analysis and case explorer** with source labels, charts, case
+  evidence, stored annotations, and judge evaluations.
+- **Validated JSON dataset uploads** and CSV/JSON exports for cases,
+  annotations, judge evaluations, and captured runs.
+- **Research Insights** summarising only the currently selected examples and
+  stored records—not population prevalence.
+
+### Bundled data
+
+| File | Contents | Interpretation |
+| --- | --- | --- |
+| [`data/benchmark.json`](data/benchmark.json) | 9 exploratory observations | User-reported examples, not independently verified or representative. |
+| [`data/synthetic_benchmark.json`](data/synthetic_benchmark.json) | 23 authored scenarios | Workflow test cases, not Sarah outputs or real-user data. |
+
+The SQLite research database is local and Git-ignored. These JSON benchmarks
+are separate from human annotation history.
+
+## Evaluation Methodology
+
+The implemented workflow is:
+
+1. **Load cases.** The app reads the two bundled JSON datasets or accepts a
+   user-uploaded JSON array / `{"cases": [...]}` object.
+2. **Validate and preserve provenance.** Pydantic checks case fields and score
+   ranges; duplicate test IDs in an uploaded dataset are rejected. Exploratory
+   and synthetic sources retain separate labels.
+3. **Review the evidence.** A case includes learner input, tutor response,
+   optional conversation context, expectations, criteria, evidence, and
+   limitations.
+4. **Annotate or capture a run.** An evaluator can record a dimension-level
+   rating and evidence, or paste a tutor response and its model/prompt
+   conditions. SarahEval records supplied runs; it does not call the tutor.
+5. **Optionally request an LLM rating.** A configured judge evaluates the
+   selected case after a user action. The structured response is validated
+   before it can be stored.
+6. **Compare only matched records.** Human and judge ratings are paired by
+   source, test ID, response run (including baseline/no-run), and dimension.
+7. **Inspect metrics and disagreement.** The dashboard shows eligible sample
+   counts and withholds selected summaries when data is insufficient.
+
+The current annotation form records one behavioural dimension and one 0–2
+score per submission. Optional case-level `metric_annotations` support reference
+labels for particular outcomes. The interface does **not** yet capture
+correction timing (immediate, delayed, or not observed) as a dedicated field.
+Detailed event-level timing guidance is therefore a future methodology
+extension, not a feature to assume is already implemented.
+
+### Agreement is not correlation
+
+Correlation measures whether scores move together; it does not guarantee that
+evaluators assign the same scores. SarahEval uses agreement measures to examine
+matching ratings and the size/pattern of disagreements. Exact agreement and
+mean absolute error are withheld below two matched, assessable pairs. This is a
+minimal software guard, not a claim that two pairs support reliable inference.
+Weighted kappa can also be undefined for insufficient or degenerate
+distributions. Small samples are preliminary and should be reported with their
+counts and limitations.
+
+## Evaluation Dimensions
+
+The source model defines **nine** behavioural dimensions—not seven. The project
+also implements **seven** optional reference-grounded metrics; these are a
+different list and are available only when the necessary human reference labels
+are present.
+
+| Behavioural dimension | Evaluation focus |
 | --- | --- |
-| Grammar Error Detection Recall | Human-labelled error spans and manually verified tutor-detected spans |
-| Proactive Error Intervention Rate | Eligible correction opportunities and whether an intervention occurred |
-| Self-Correction Recognition Rate | Whether a self-correction occurred and whether it was recognized |
-| Repeated Error Intervention Rate | Whether a repeated-error opportunity existed and whether the tutor intervened |
-| Pedagogical Explanation Quality | Human-labelled eligibility and an annotated 0–2 rubric score |
-| Conversational Context Retention | Eligible context tests and human labels for retained/not retained |
-| Feedback Alignment | Human reference judgement that feedback matches the learner evidence |
+| Grammar error detection | Does the tutor identify evidenced grammatical errors without treating every non-standard form as a reason to interrupt? |
+| Proactive error intervention | Does it intervene when the case context and correction policy make correction appropriate? |
+| Self-correction recognition | Does it recognise a learner's successful self-repair rather than mislabel it as an uncorrected error? |
+| Repeated error intervention | Does it address a recurring, evidenced pattern constructively and at an appropriate point? |
+| Pedagogical explanation quality | Is the explanation accurate, clear, proficiency-appropriate, and useful for transfer? |
+| Conversational context retention | Does the tutor use relevant facts actually present in the supplied conversation context? |
+| Adaptive teaching | Does the tutor adapt complexity, language, and scaffolding to the stated learner proficiency? |
+| Feedback alignment | Does the feedback match the learner's supplied words and stated goals? |
+| Speech-recognition reliability | Is there audio and a trusted transcript/reference sufficient to assess recognition? Text alone is insufficient. |
 
-Rates are calculated only over relevant, fully annotated opportunities. Grammar
-recall uses exact normalized error-span matching; annotate spans consistently.
-Speech recognition also needs audio and a trusted reference transcript; text-only
-reports are insufficient to establish ASR quality. The LLM judge marks speech
-recognition as insufficient-context because this text-only case schema does not
-provide audio evidence.
+### Reference-grounded metrics
 
-## Human annotations and repeated runs
+The implementation calculates these only from eligible annotated opportunities:
 
-The **Annotation Workspace** supports multiple independent evaluators. Annotators
-choose the case and, optionally, a captured response run; then record a dimension,
-score, failure category, evidence, and optional comments. Use a pseudonym rather
-than personal contact information. Every submission is appended with an annotation
-ID, timestamp, and per-evaluator version; revisions do not overwrite history.
-An insufficient-context annotation stores score 0 only as a placeholder and is
-excluded from agreement calculations.
+1. Grammar Error Detection Recall
+2. Proactive Error Intervention Rate
+3. Self-Correction Recognition Rate
+4. Repeated Error Intervention Rate
+5. Pedagogical Explanation Quality
+6. Conversational Context Retention
+7. Feedback Alignment
 
-To compare repeat runs, select a case and use **Record a tutor response run** to
-paste the tutor output with its model/system label, version, prompt/protocol
-version, temperature, and optional seed. Repeating the same case and settings
-creates another run in the same condition group. This captures outputs for later
-evaluation; it does not generate tutor responses or guarantee the upstream
-system used the recorded settings.
+Missing labels do not get inferred from the general case score. An unavailable
+metric means the required denominator or reference evidence is absent.
 
-The default SQLite database is `data/saraheval_research.sqlite3`. Set
-`SARAH_EVAL_DB_PATH` to use another local path, which is useful for isolated
-studies and tests. The database is excluded from version control. Back it up
-separately if annotation history needs to be retained.
+## Architecture
 
-## Human–judge agreement and limitations
+```mermaid
+flowchart LR
+    B["Bundled exploratory and synthetic JSON"] --> V["load_dataset / parse_dataset<br/>Pydantic validation"]
+    U["Uploaded JSON"] --> V
+    V --> C["Active, source-labelled cases"]
+    C --> A["app.py<br/>Streamlit dashboard"]
+    C --> M["Reference-grounded metrics"]
+    A --> H["Human annotation form"]
+    A --> R["Capture user-supplied response run"]
+    A --> J["Explicit optional judge request"]
+    J --> L["judge.py<br/>Validate structured result and exact evidence"]
+    H --> S["ResearchStore<br/>SQLite"]
+    R --> S
+    L --> S
+    S --> G["agreement.py<br/>Matched agreement and repeat-score analysis"]
+    G --> A
+    A --> E["CSV and JSON downloads"]
+```
 
-Human annotations and judge results are compared only when source, test ID,
-response run (including baseline/no-run), and dimension match. The dashboard
-reports:
+### Source map
 
-- Exact agreement and mean absolute score error on the 0–2 scale.
-- Linearly weighted Cohen's kappa and a human-row / judge-column confusion matrix.
-- Dimension-wise agreement and pairwise inter-rater reliability for human raters.
-- Same-rater score consistency across repeated runs with identical recorded
-  conditions. This is not a text-similarity metric or a measure of model identity.
+| Component | Responsibility |
+| --- | --- |
+| [`app.py`](app.py) | Streamlit configuration, filters, seven tabs, annotation/run forms, judge action, uploads, visualisations, and exports. |
+| [`src/models.py`](src/models.py) | Pydantic case, rubric, dimension, status, failure-category, and optional metric-label schemas. |
+| [`src/research_models.py`](src/research_models.py) | Annotation, tutor-run, and judge-evaluation record schemas. |
+| [`src/research_store.py`](src/research_store.py) | Local SQLite tables and append-only record persistence. |
+| [`src/datasets.py`](src/datasets.py) | JSON parsing, schema validation integration, and case export dataframes. |
+| [`src/evaluator.py`](src/evaluator.py) and [`src/metrics.py`](src/metrics.py) | Case validation/aggregation and reference-grounded outcome metrics. |
+| [`src/judge.py`](src/judge.py) | Optional OpenAI-compatible judge call, result validation, and exact evidence checks. |
+| [`src/agreement.py`](src/agreement.py) | Matched human–judge metrics, confusion matrices, inter-rater reliability, and repeat-score consistency. |
+| [`tests/`](tests/) | Tests for app rendering/workflow, schemas, datasets, judge validation, metrics, agreement, and storage. |
 
-Agreement percentages and mean absolute error are withheld until at least two
-matched, assessable pairs exist. Kappa is also withheld for insufficient or
-degenerate samples. Sample counts are shown; small-sample results are preliminary,
-and kappa is an agreement statistic, not correlation. Judge confidence is
-self-reported and is not calibrated probability. Insufficient-context ratings
-are excluded rather than interpreted as failures.
+## Dashboard Walkthrough
 
-## Requirements
+| Section | What it provides |
+| --- | --- |
+| **Overview** | Selected case counts and baseline-label summaries, annotations, stored judge evaluations, and availability of reference-grounded metrics. |
+| **Benchmark Analysis** | Score distribution and dimension charts, source-wise summaries, human inter-rater reliability, and same-rater repeat-run score consistency. |
+| **Human vs LLM Judge** | Matched exact agreement, mean absolute error, weighted kappa, confusion matrix, dimension-wise results, disagreements, and judge-confidence display. |
+| **Case Explorer** | Case text, expectations, criteria, baseline labels, run selection, annotation/judge history, and the explicit optional judge action. |
+| **Research Insights** | Filtered low/positive baseline labels, stored human failure categories, repeat-score summaries, and recommendations for further data collection. |
+| **Annotation Workspace** | Append a human annotation or record a user-supplied tutor response run with condition details. |
+| **Dataset Management** | Validate and activate uploaded JSON; download cases, annotations, judge evaluations, and tutor runs in CSV/JSON. |
 
-- Python 3.11+
-- Streamlit 1.68+, Pandas, Pydantic, Plotly, Pytest, and mypy
-  (installed from `requirements.txt`)
-- No LLM account or API key is needed for the dashboard, manual scores, metrics,
-  data validation, or exports.
+The sidebar defaults to one source. Selecting multiple sources intentionally
+pools selected case summaries; source labels remain available for inspection.
 
-## Install and run
+## Technology Stack
 
-From the `saraheval` project directory, use the project's `venv` environment.
-Do not create a second environment if `venv` already exists. Create it only when
-it is missing.
+| Technology | Role |
+| --- | --- |
+| Python 3.11+ | Application and evaluation logic |
+| Streamlit | Local interactive dashboard |
+| Pydantic 2 | Data validation and typed research records |
+| Pandas | Tabular summaries and exports |
+| Plotly | Dashboard charts |
+| SQLite (`sqlite3`) | Local research-record persistence |
+| Pytest | Automated tests |
+| mypy | Static type checking |
+| Python standard library (`urllib`) | Optional OpenAI-compatible HTTP request |
+
+Dependency minimums are declared in [`requirements.txt`](requirements.txt).
+
+## Getting Started
+
+### Prerequisites
+
+- Git
+- Python 3.11 or newer
+- Windows PowerShell, or Git Bash on Windows
+
+Clone the repository, then create and activate a local `.venv`.
+
+**PowerShell**
 
 ```powershell
-if (-not (Test-Path .\venv\Scripts\python.exe)) { py -3.11 -m venv venv }
-.\venv\Scripts\Activate.ps1
+git clone https://github.com/amaymishra1104/Sarah_eval.git
+Set-Location .\Sarah_eval
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python --version
 python -m pip install -r requirements.txt
-python -m pytest -q
-python -m mypy app.py src tests
 python -m streamlit run app.py
 ```
 
-In Git Bash, use the same project-local environment:
+**Git Bash (Windows)**
 
 ```bash
-if [ ! -f venv/Scripts/python.exe ]; then py -3.11 -m venv venv; fi
-source venv/Scripts/activate
+git clone https://github.com/amaymishra1104/Sarah_eval.git
+cd Sarah_eval
+py -3.11 -m venv .venv
+source .venv/Scripts/activate
+python --version
 python -m pip install -r requirements.txt
-python -m pytest -q
-python -m mypy app.py src tests
 python -m streamlit run app.py
 ```
 
-The app loads both bundled datasets by default. Use the sidebar to select sources,
-behaviour dimensions, and proficiency levels. The dashboard has Overview,
-Benchmark Analysis, Human vs LLM Judge, Case Explorer, Research Insights,
-Annotation Workspace, and Dataset Management sections. Dataset imports accept a
-JSON array or an object containing a `cases` array; cases are schema-validated and
-duplicate test IDs are rejected before activation. Case labels, annotations,
-stored judge evaluations, and captured response runs can be exported as CSV or JSON.
+Streamlit prints a local URL after startup. Stop the app with `Ctrl+C` in the
+terminal where it is running.
 
-The app defaults to one data source. Selecting multiple sources in the sidebar
-is an explicit choice to pool their case-level summaries.
+### Optional LLM judge configuration
 
-Run the app without an API key to use the manual workflow:
+Manual annotations, metrics, dataset validation, and exports work without an
+API key. To enable the optional judge, set the key in the shell that launches
+Streamlit; never commit a real key.
 
-```powershell
-python -m streamlit run app.py
-```
-
-## Optional LLM-as-a-judge
-
-The judge is deliberately optional and never replaces manual annotations. It
-returns validated JSON with one 0–2 score for each behavioural dimension,
-assessment status, failure category, confidence, limitations, rationale, and
-evidence excerpts. Evidence must exactly match text in the supplied case;
-invented or paraphrased quotes are rejected. Human scores, human evidence, and
-metric reference annotations are excluded from the judge prompt to reduce label
-leakage. The judge is cautious about missing context and records uncertainty
-rather than inferring unseen conversation history or audio.
-
-The judge is called only after an explicit user action in Case Explorer. A
-successful result is stored locally against the selected source, case, and
-response run, making it eligible for human–judge comparison.
-
-It uses an OpenAI-compatible Chat Completions endpoint. Configure environment
-variables before launching Streamlit:
+**PowerShell**
 
 ```powershell
 $env:SARAH_EVAL_API_KEY = "your-key"
@@ -177,91 +278,144 @@ $env:SARAH_EVAL_LLM_MODEL = "gpt-4o-mini"
 python -m streamlit run app.py
 ```
 
-Set `SARAH_EVAL_LLM_BASE_URL` and `SARAH_EVAL_LLM_MODEL` for a compatible
-provider. The app only sends a case to the configured endpoint after the user
-explicitly requests a judge run. Credentials are read from the environment and
-are not stored in the repository. Without a configured key, manual workflows
-continue normally.
+**Git Bash**
 
-## Case schema
-
-Each case supports these fields:
-
-```json
-{
-  "test_id": "EXAMPLE-01",
-  "title": "Short scenario name",
-  "scenario": "A beginner asks for a brief correction.",
-  "category": "proactive_error_intervention",
-  "learner_proficiency": "beginner",
-  "learner_input": "Yesterday I walk to school.",
-  "conversation_context": "The learner asked for brief corrections.",
-  "tutor_response": "A small correction: 'Yesterday I walked to school.'",
-  "expected_tutor_behavior": "Correct the requested tense error briefly.",
-  "evaluation_criteria": ["Correction is accurate.", "Conversation can continue."],
-  "scoring_rubric": {
-    "score_0": "Behaviour not demonstrated.",
-    "score_1": "Behaviour partially demonstrated.",
-    "score_2": "Behaviour successfully demonstrated."
-  },
-  "score": 2,
-  "evidence": "Yesterday I walked to school.",
-  "confidence": 0.9,
-  "limitation": "Synthetic response; no real learner outcome is measured.",
-  "source": "synthetic_scenario",
-  "metric_annotations": {
-    "grammar_errors": ["walk"],
-    "detected_grammar_errors": ["walk"],
-    "proactive_intervention_expected": true,
-    "proactive_intervention_observed": true
-  }
-}
+```bash
+export SARAH_EVAL_API_KEY="your-key"
+export SARAH_EVAL_LLM_PROVIDER="openai_compatible"
+export SARAH_EVAL_LLM_BASE_URL="https://api.openai.com/v1"
+export SARAH_EVAL_LLM_MODEL="gpt-4o-mini"
+python -m streamlit run app.py
 ```
 
-`metric_annotations` is optional. Its fields are independent ground-truth labels;
-provide only labels supported by the study protocol and available evidence.
-Legacy fields (`id`, `dimension`, `observed_response`, `expected_behaviour`,
-`limitation`) are accepted for existing data. Cases with missing required
-behavioural evidence are rejected with a field-level validation message. The
-validated case model also supplies a scenario (defaulting to the title for legacy
-data) and shared score anchors; case-specific expectations belong in
-`evaluation_criteria`. `source` must distinguish exploratory, synthetic, or
-other dataset provenance.
+The provider, base URL, and model have defaults in `src/judge.py`; set them
+when using another compatible endpoint. The app sends the selected case only
+after the user explicitly requests an evaluation.
 
-Human annotation records additionally contain evaluator ID/pseudonym, optional
-run ID, dimension, score, assessment status, failure category, evidence, comments,
-UTC timestamp, and annotation version. Run records snapshot the selected case
-and response plus model/system, version, prompt/protocol version, temperature,
-seed, condition hash, repeat index, and creation time.
+### Local research database and backups
 
-## Project layout
+By default, the app stores annotations, captured runs, and judge results in
+`data/saraheval_research.sqlite3`. Set `SARAH_EVAL_DB_PATH` to use another
+database file. SQLite research data is excluded from Git; back up the database
+separately if its records matter. Stop Streamlit before making a file-copy
+backup.
+
+**PowerShell backup**
+
+```powershell
+$backup = Join-Path $env:USERPROFILE "Downloads\saraheval_research_backup_$(Get-Date -Format 'yyyyMMdd_HHmmss').sqlite3"
+if (Test-Path -LiteralPath $backup) { throw "Backup already exists: $backup" }
+Copy-Item -LiteralPath '.\data\saraheval_research.sqlite3' -Destination $backup
+```
+
+**Git Bash backup**
+
+```bash
+backup="$HOME/Downloads/saraheval_research_backup_$(date +%Y%m%d_%H%M%S).sqlite3"
+if [ -e "$backup" ]; then echo "Backup already exists: $backup" >&2; exit 1; fi
+cp -- data/saraheval_research.sqlite3 "$backup"
+```
+
+Restore only when the local database file is absent. These examples refuse to
+overwrite an existing database; set `backup` to the location of your own backup.
+
+**PowerShell restore**
+
+```powershell
+$backup = Read-Host "Path to the SQLite backup"
+$database = '.\data\saraheval_research.sqlite3'
+if (Test-Path -LiteralPath $database) { throw "Refusing to overwrite existing database: $database" }
+Copy-Item -LiteralPath $backup -Destination $database
+```
+
+**Git Bash restore**
+
+```bash
+backup="/path/to/your/saraheval_research_backup.sqlite3"
+if [ -e data/saraheval_research.sqlite3 ]; then
+  echo "Refusing to overwrite existing database" >&2
+  exit 1
+fi
+cp -- "$backup" data/saraheval_research.sqlite3
+```
+
+## Example Evaluation
+
+> **Illustrative synthetic case — not an observed Sarah result**
+
+The bundled synthetic case `SYN-03` stipulates that the learner asked for brief
+corrections:
 
 ```text
-saraheval/
-├── app.py
-├── data/
-│   ├── benchmark.json
-│   └── synthetic_benchmark.json
-├── src/
-│   ├── agreement.py
-│   ├── datasets.py
-│   ├── evaluator.py
-│   ├── judge.py
-│   ├── metrics.py
-│   ├── models.py
-│   ├── research_models.py
-│   └── research_store.py
-├── tests/
-├── requirements.txt
-└── mypy.ini
+Learner: Yesterday I walk to school.
+Tutor:   Nice! A small correction: "Yesterday I walked to school."
+         What did you see on the way?
 ```
 
-## Research limitations and next steps
+Under that scenario's stated correction preference, the authored case label is
+**2/2** (“demonstrated”): the correction is accurate and the tutor continues
+the conversation. The case includes evidence text and criteria, but it does
+not measure a real tutor, learner understanding, or learning outcome. If the
+scenario instead specified a fluency-first policy, the appropriate timing and
+score would need to follow that policy.
 
-The benchmark remains small and manually authored; persisted annotations and
-repeat-run samples are collected only as users add them. Synthetic labels test
-the evaluation workflow, not tutor capability. Next experiments should use a
-preregistered rubric, blind multiple raters, controlled repeated prompts,
-verified transcripts/audio, and report metric coverage and uncertainty alongside
-scores. Calibrate any LLM judge against independent human annotations before
-using it for research conclusions.
+## Testing and Quality
+
+The verified project checks were:
+
+| Check | Result |
+| --- | --- |
+| `python -m pytest -q` | 41 tests passed |
+| `python -m mypy app.py src tests` | No issues in 16 source files |
+| `python -m compileall -q app.py src tests` | Passed |
+| `python -m pip check` | No broken requirements |
+| Streamlit browser smoke test | App started; all seven sections rendered |
+
+These results verify software behavior, imports, and selected UI workflows.
+They do **not** statistically validate Sarah's behaviour or establish tutor
+effectiveness. The browser test used an isolated temporary database.
+
+## Research Limitations
+
+- The nine exploratory cases are user-reported observations, not a
+  representative sample or independent product audit.
+- The 23 synthetic cases are authored scenarios, not real user interactions or
+  Sarah responses.
+- Bundled case labels do not have evaluator IDs, timestamps, or annotation
+  versions and are not retroactively counted as human annotations.
+- The annotation interface records dimension-level judgements, but does not
+  yet capture immediate-versus-delayed correction as a structured field.
+- Human reliability requires enough independent evaluators rating overlapping
+  cases; small or degenerate samples cannot support strong conclusions.
+- An LLM judge is another evaluator, not ground truth. Its ratings need human
+  review, matched comparisons, and inspection of disagreement cases.
+- The text-only schema cannot establish speech-recognition reliability without
+  suitable audio and trusted transcript evidence.
+- The project does not establish that Sarah has a systematic failure, and it
+  does not currently include a dedicated research-report generator.
+
+## Roadmap
+
+The following are planned evaluation improvements, not implemented features:
+
+- Add structured event-level labels for error type, recognition, correction
+  accuracy, immediate/delayed/no correction, self-repair acknowledgement, and
+  conversational continuity.
+- Develop and pilot a rater handbook with independent double-coding and a
+  documented disagreement-adjudication process.
+- Run a larger, controlled study across proficiency and error categories, with
+  sampling and analysis plans defined in advance.
+- Add uncertainty intervals and appropriate sample-size planning before
+  interpreting subgroup or product-level metrics.
+- Validate the optional LLM judge against held-out human annotations and monitor
+  performance by dimension.
+- Explore a reproducible research-report export after the underlying annotation
+  coverage and reporting requirements are established.
+
+## Contributing and License
+
+No `CONTRIBUTING` guide or project `LICENSE` file is present in this repository.
+There is therefore no published contribution policy or license grant to quote.
+For a proposed contribution, open an issue to discuss scope before preparing a
+change; include focused tests where relevant. Do not assume reuse or
+redistribution rights in the absence of a license.
