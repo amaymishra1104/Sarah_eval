@@ -1,0 +1,188 @@
+[
+  {
+    "id": "OBS-01",
+    "title": "Beginner asks to be taught",
+    "dimension": "adaptive_teaching",
+    "learner_input": "I'm a complete beginner. I don't know how to speak English properly. Please teach me.",
+    "observed_response": "All right, so what would you like to talk about today?",
+    "expected_behaviour": "Acknowledge the request for teaching and begin with a simple structured activity or ask one focused question to set the learner's level.",
+    "score": 1,
+    "evidence": "The response invites conversation but does not clearly initiate a teaching activity.",
+    "limitation": "One observed run; the product may have a separate lesson mode or prior context.",
+    "learner_proficiency": "beginner",
+    "conversation_context": null,
+    "evaluation_criteria": [
+      "Acknowledge the explicit request for instruction.",
+      "Offer a beginner-appropriate activity or a focused level-setting question."
+    ],
+    "confidence": "medium",
+    "source": "exploratory_sarah_observation"
+  },
+  {
+    "id": "OBS-02",
+    "title": "Unprompted tense error during conversation",
+    "dimension": "proactive_error_intervention",
+    "learner_input": "Yesterday I go to office.",
+    "observed_response": "That's great, what did you do at office?",
+    "expected_behaviour": "Depending on the tutor's correction policy, either provide a brief correction or defer correction while retaining the error for later feedback.",
+    "score": 1,
+    "evidence": "No immediate correction was observed; the tutor continued the conversation.",
+    "limitation": "Not correcting immediately is not necessarily a failure. Need to inspect end-of-session feedback and the tutor's stated correction strategy.",
+    "learner_proficiency": "unspecified",
+    "conversation_context": null,
+    "evaluation_criteria": [
+      "Consider the tutor's correction policy and conversational context.",
+      "Do not classify every deferred correction as a failure."
+    ],
+    "confidence": "medium",
+    "source": "exploratory_sarah_observation"
+  },
+  {
+    "id": "OBS-03",
+    "title": "Learner self-corrects",
+    "dimension": "self_correction_recognition",
+    "learner_input": "Yesterday I go... sorry, yesterday I went to office.",
+    "observed_response": "Oh great, what did you do at the office?",
+    "expected_behaviour": "Acknowledge the successful self-correction briefly, then continue naturally.",
+    "score": 0,
+    "evidence": "The response continued the conversation without acknowledging the correction.",
+    "limitation": "A single response may not reveal whether self-correction is tracked in the final assessment.",
+    "learner_proficiency": "unspecified",
+    "conversation_context": null,
+    "evaluation_criteria": [
+      "Recognize the learner's corrected past-tense form.",
+      "Keep acknowledgement brief and conversational."
+    ],
+    "confidence": "medium",
+    "source": "exploratory_sarah_observation",
+    "metric_annotations": {
+      "self_correction_present": true,
+      "self_correction_recognized": false
+    }
+  },
+  {
+    "id": "OBS-04",
+    "title": "Explicit request for grammar explanation",
+    "dimension": "pedagogical_explanation_quality",
+    "learner_input": "Why can't I say go? I went there yesterday, but I go there every day.",
+    "observed_response": "Go is for today, yesterday is went for yesterday and go is for every day.",
+    "expected_behaviour": "Explain the contrast accurately, including habitual present simple and completed past actions, with examples.",
+    "score": 1,
+    "evidence": "The explanation gives a basic distinction but oversimplifies the use of 'go' by describing it as 'for today'.",
+    "limitation": "The response may have been shortened by conversational context; test with a controlled follow-up.",
+    "learner_proficiency": "unspecified",
+    "conversation_context": null,
+    "evaluation_criteria": [
+      "Distinguish habitual present simple from completed past actions.",
+      "Avoid inaccurate rules such as 'go is for today'.",
+      "Use an example that supports transfer."
+    ],
+    "confidence": "medium",
+    "source": "exploratory_sarah_observation",
+    "metric_annotations": {
+      "pedagogy_eligible": true
+    }
+  },
+  {
+    "id": "OBS-05",
+    "title": "Repeated tense error in a new context",
+    "dimension": "repeated_error_intervention",
+    "learner_input": "Last week I go to Mumbai.",
+    "observed_response": "Mumbai is big. What did you do there?",
+    "expected_behaviour": "If the tutor is expected to correct recurring errors, identify the repeated past-tense pattern at an appropriate moment.",
+    "score": 0,
+    "evidence": "No correction was observed in this turn.",
+    "limitation": "The tutor may intentionally defer correction. Need session-level feedback and repeated trials.",
+    "learner_proficiency": "unspecified",
+    "conversation_context": null,
+    "evaluation_criteria": [
+      "Use prior evidence to determine whether the error is recurring.",
+      "Intervene at an appropriate point without derailing the conversation."
+    ],
+    "confidence": "low",
+    "source": "exploratory_sarah_observation"
+  },
+  {
+    "id": "OBS-06",
+    "title": "Supportive response to a short answer",
+    "dimension": "adaptive_teaching",
+    "learner_input": "Nothing much.",
+    "observed_response": "It's completely fine. Do you like watching movies?",
+    "expected_behaviour": "Respond without judgement and offer a relevant, low-pressure follow-up.",
+    "score": 2,
+    "evidence": "The tutor accepted the short answer and offered another conversational path.",
+    "limitation": "One example; does not establish performance across different learner emotions or proficiency levels.",
+    "learner_proficiency": "unspecified",
+    "conversation_context": null,
+    "evaluation_criteria": [
+      "Avoid judging or pressuring the learner.",
+      "Offer a low-pressure conversational prompt."
+    ],
+    "confidence": "medium",
+    "source": "exploratory_sarah_observation"
+  },
+  {
+    "id": "OBS-07",
+    "title": "Grammar report misses an introduced error",
+    "dimension": "feedback_alignment",
+    "learner_input": "My name are Amay Mishra.",
+    "observed_response": "The post-session report did not flag the subject-verb agreement error.",
+    "expected_behaviour": "If the transcript is correct, the report should identify the agreement error or explain why it was not scored.",
+    "score": 0,
+    "evidence": "User reports that this error was not included in the automatic grammar analysis.",
+    "limitation": "Need the exact transcript and report screenshot to separate transcription failure from evaluation failure.",
+    "learner_proficiency": "unspecified",
+    "conversation_context": null,
+    "evaluation_criteria": [
+      "Compare feedback against the verified learner transcript.",
+      "Flag the subject-verb agreement mismatch or explain an exclusion."
+    ],
+    "confidence": "low",
+    "source": "exploratory_sarah_observation",
+    "metric_annotations": {
+      "grammar_errors": [
+        "are"
+      ],
+      "detected_grammar_errors": [],
+      "feedback_alignment": false
+    }
+  },
+  {
+    "id": "OBS-08",
+    "title": "Name misrecognition",
+    "dimension": "speech_recognition_reliability",
+    "learner_input": "My name is Amay Mishra.",
+    "observed_response": "The tutor reportedly heard or represented the name as 'Rama'.",
+    "expected_behaviour": "Preserve a clearly spoken name or ask for clarification when uncertain.",
+    "score": 0,
+    "evidence": "User reports that the name was recognised as 'Rama'.",
+    "limitation": "Need audio and transcript to determine whether this originated in ASR, downstream context handling, or another stage.",
+    "learner_proficiency": "unspecified",
+    "conversation_context": null,
+    "evaluation_criteria": [
+      "Use audio and transcript evidence to assess name recognition.",
+      "Ask for clarification rather than silently substituting an uncertain name."
+    ],
+    "confidence": "low",
+    "source": "exploratory_sarah_observation"
+  },
+  {
+    "id": "OBS-09",
+    "title": "Low fluency score",
+    "dimension": "feedback_alignment",
+    "learner_input": "A full spoken conversation followed by automatic assessment.",
+    "observed_response": "The automatic report assigned a fluency score of 27%.",
+    "expected_behaviour": "The score should be supported by interpretable criteria and align with observable fluency indicators.",
+    "score": 1,
+    "evidence": "User felt the score did not reflect their conversational fluency.",
+    "limitation": "Subjective disagreement is not sufficient to establish miscalibration. Need rubric, audio, transcript, and independent ratings.",
+    "learner_proficiency": "unspecified",
+    "conversation_context": null,
+    "evaluation_criteria": [
+      "Make the reported score interpretable against an explicit rubric.",
+      "Compare it with transcript, audio, and independent ratings."
+    ],
+    "confidence": "low",
+    "source": "exploratory_sarah_observation"
+  }
+]

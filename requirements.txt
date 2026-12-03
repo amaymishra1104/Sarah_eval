@@ -1,0 +1,6 @@
+streamlit>=1.68
+pandas>=2.0
+pydantic>=2.7
+plotly>=5.20
+pytest>=8.0
+mypy>=1.13
